@@ -2,7 +2,7 @@ import torch
 from transformers import AutoTokenizer, AutoConfig, AutoModelForCausalLM
 from argparse import ArgumentParser
 
-def load_pretaining_model(model_name_or_path, tokenizer_path, quantization_args=None):
+def load_pretaining_model(model_family, model_name_or_path, tokenizer_path, quantization_args=None):
     if quantization_args:
         from transformers import BitsAndBytesConfig
         bnb_config = BitsAndBytesConfig(
@@ -18,6 +18,14 @@ def load_pretaining_model(model_name_or_path, tokenizer_path, quantization_args=
     model = AutoModelForCausalLM.from_pretrained(model_name_or_path,
                                                  quantization_config=bnb_config if quantization_args else None,
                                                  config=config)
+    
+    if "llama3x" in model_family:
+        """
+        <|finetune_right_pad_id|> - This token is used for padding text sequences to the same length in a batch.
+        """
+        tokenizer.pad_token_id = 128004
+        
+    model.config.pad_token_id = tokenizer.pad_token_id
 
     return model, tokenizer
 

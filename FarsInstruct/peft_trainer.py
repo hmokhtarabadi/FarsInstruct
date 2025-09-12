@@ -68,14 +68,12 @@ def main(configs, args):
     # print(f"device: {accelerator.device}")
     #> load model
     # quantization_args = None
-    model, tokenizer = load_pretaining_model(model_args.model_path, model_args.tokenizer_path, quantization_args)
-    tokenizer.pad_token_id = tokenizer.eos_token_id 
-    model.config.pad_token_id = tokenizer.pad_token_id
+    model, tokenizer = load_pretaining_model(model_args.model_family, model_args.model_path, model_args.tokenizer_path, quantization_args)
     # model.gradient_checkpointing_enable()
     model.config.use_cache = False 
     model = prepare_model_for_kbit_training(model)
    
-    target_modules = ['q_proj','k_proj','v_proj','o_proj','gate_proj','down_proj','up_proj']
+    target_modules = ['q_proj','k_proj', 'v_proj','o_proj','gate_proj','down_proj','up_proj'] #,
 
     lora_config = LoraConfig(
         r=quantization_args.lora_rank, 
@@ -129,10 +127,12 @@ def main(configs, args):
         elif data_args.dataset_family == "sni":
             train_set = SNIDataset(tokenizer,
                                    max_len=training_args.max_len,
-                                   max_task_examples=data_args.max_examples,
                                    lang=data_args.language,
                                    categories=data_args.categories,
-                                   model_family=model_args.model_family)
+                                   model_family=model_args.model_family,
+                                   seed=training_args.seed,
+                                   split="train"
+                                  )
             train_set = train_set.get_tokenized_data(in_torch_format=True).shuffle(seed=training_args.seed)
             train_loader = data.DataLoader(train_set,
                                            batch_size=training_args.per_device_train_batch_size, 
@@ -140,12 +140,18 @@ def main(configs, args):
     
             
     accelerator.wait_for_everyone()
-    model, train_set = accelerator.prepare(model, train_set)
+    # model, train_set = accelerator.prepare(model, train_set)
     if accelerator.is_main_process:
         print(f"Dataset length: {len(train_set)}")
         print("### Dataset sample: ###")
         print("Input: ", tokenizer.batch_decode(next(iter(train_loader))['input_ids'])[0])
         print("Label: ", next(iter(train_loader))["labels"][0])
+        # resp = input("Is the data valid?")
+        # if resp == "yes":
+        #     pass
+        # elif resp == "no":
+        #     return
+        
     
     trainer = Trainer(
         model=model,
@@ -170,9 +176,8 @@ def main(configs, args):
     trainer.train(resume_from_checkpoint=model_args.peft_module_path)  
     # trainer.train()  
     save_training_args(data_args, model_args, training_args, quantization_args, training_args.output_dir)
-
-    # trainer.save(f'./checkpoints/{training_args.desc}.{training_args.max_steps}.bs{training_args.per_device_train_batch_size}')
-
+    
+    
 
 if __name__ == "__main__":
     parser = ArgumentParser("Global Co-Cola")

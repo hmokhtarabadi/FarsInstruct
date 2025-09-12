@@ -16,7 +16,7 @@ class Prompter:
         return model_temp
     
     def get_response_key(self):
-        if self.model_family == "llama3x":
+        if "llama3x" in self.model_family:
             return "<|start_header_id|>assistant<|end_header_id|>"
         if self.model_family == "qwen3":
             return "<|im_start|>assistant\n"
@@ -33,6 +33,10 @@ class Prompter:
         elif prompt_format == "multi_choice":
             template = Template(self.model_temp[2]["multi_choice"])
             rendered = template.render(user_message=msg, op1=kwargs['op1'], op2=kwargs['op2'], op3=kwargs['op3'], op4=kwargs['op4'])
+            
+        elif prompt_format == "eval":
+            template = Template(self.model_temp[3]['instruct_eval'])
+            rendered = template.render(user_message=msg)
             
         elif phase == "none":
             rendered = msg

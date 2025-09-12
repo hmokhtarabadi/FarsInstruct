@@ -118,7 +118,8 @@ class DataCollatorForCompletionLM(DataCollatorForLanguageModeling):
         # representing the end of the prompt followed by a newline. 
         # It searches for this token in the sequence of tokens (labels) 
         # and finds its index.
-        response_token_ids = self.tokenizer.encode(self.response_key)
+        response_token_ids = self.tokenizer.encode(self.response_key, add_special_tokens=False)
+        # print(response_token_ids)
 
         for i in range(len(examples)):
             response_token_ids_start_idx = None

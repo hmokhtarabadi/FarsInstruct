@@ -108,6 +108,8 @@ evaluation_results/
 data/farsinstruct_data/
 data/sni_data/
 adapter_checkpoints/
+checkpoints/adapters/
+chekcpoints/merged_models/
 
 
 # Distribution / packaging

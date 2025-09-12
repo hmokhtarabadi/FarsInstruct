@@ -2,8 +2,11 @@ llama3x:
   - pretrain: "<|begin_of_text|>{{ user_message}}"
   - instruct: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{{ user_message}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
   - multi_choice: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{{ user_message}}\n\nOptions:\nA - {{op1}}\nB - {{op2}}\nC - {{op3}}\nD - {{op4}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
+  - instruct_eval: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{{ user_message}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
   
 qwen3:
   - pretrain: "{{user_message}}"
   - instruct: "<|im_start|>user\n{{user_message}}<|im_end|>\n<|im_start|>assistant\n\n" 
+  - multi_choice: ""
+  - instruct_eval: "<|im_start|>user\n/no_think {{user_message}}<|im_end|>\n<|im_start|>assistant\n\n"
   
