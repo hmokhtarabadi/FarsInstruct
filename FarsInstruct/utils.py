@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 import yaml
-from typing import List
+from typing import List, Optional
 from dataclasses import dataclass, field
 from transformers import TrainingArguments
 import os
@@ -83,6 +83,9 @@ class EvaluationArgs:
     instruction_template: str
     shots: int
     task_type: str
+    # New optional fields for pluggable, multilingual evaluation
+    metrics: str = "rouge"
+    language: str = "fa"
 
 @dataclass
 class QuantizationArgs:

@@ -141,3 +141,4 @@ modules.xml
 
 .neptune 
 .venv 
+.env
