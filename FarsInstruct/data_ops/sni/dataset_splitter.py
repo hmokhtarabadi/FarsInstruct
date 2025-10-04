@@ -111,10 +111,12 @@ class SNIDatasetHandler:
             if isinstance(output_langs, str):
                 output_langs = [output_langs]
 
-            if language in input_langs or language in output_langs:
+            cond1 = (language == "English") and ((language in input_langs) and (language in output_langs))
+            cond2 = (language != "English") and ((language in input_langs) or (language in output_langs))
+            if cond1 or cond2:
                 instances = task_data.get('Instances', {})
                 
-                train, test = train_test_split(instances, test_size=0.1, random_state=42)
+                train, test = train_test_split(instances, test_size=0.2, random_state=42)
                 
                 train_data["Instances"] = train
                 test_data["Instances"] = test
@@ -131,7 +133,7 @@ class SNIDatasetHandler:
     
 
 if __name__ == "__main__":
-    LANG = "Spanish"
+    LANG = "English"
     sni_builder = SNIDatasetHandler(lang=LANG, cache_dir=CACHE_DIR)
     sni_builder.download_data()
     ds = sni_builder.split_dataset(LANG)

@@ -53,6 +53,7 @@ class DatasetArgs:
     dataset_family: str
     dataset_path: str
     language: str
+    lang_code: str
     main_task: str
     categories: List[str]
 
@@ -73,19 +74,17 @@ class TrainingArgs(TrainingArguments):
 @dataclass
 class EvaluationArgs:
     run_name: str
-    model_path: str
-    tokenizer_path: str
-    model_type: str
-    peft_model_id: str 
-    batch_size: int
+    language: str
+    lang_code: str
     max_len: int
-    datasets: str
-    instruction_template: str
-    shots: int
-    task_type: str
-    # New optional fields for pluggable, multilingual evaluation
-    metrics: str = "rouge"
-    language: str = "fa"
+    max_new_tokens: int
+    per_device_eval_batch_size: int
+    task_key: str
+    category_key: str
+    answer_key: str
+    prompt_key: str
+    metrics: List[str]
+    categories: List[str]
 
 @dataclass
 class QuantizationArgs:

@@ -2,7 +2,7 @@ import torch
 from transformers import AutoTokenizer, AutoConfig, AutoModelForCausalLM
 from argparse import ArgumentParser
 
-def load_pretaining_model(model_family, model_name_or_path, tokenizer_path, quantization_args=None):
+def load_pretaining_model(model_family, model_name_or_path, tokenizer_path, quantization_args=None, padding_side="right", is_inference=False):
     if quantization_args:
         from transformers import BitsAndBytesConfig
         bnb_config = BitsAndBytesConfig(
@@ -13,9 +13,10 @@ def load_pretaining_model(model_family, model_name_or_path, tokenizer_path, quan
             bnb_4bit_compute_dtype=torch.bfloat16
         )
   
-    tokenizer = AutoTokenizer.from_pretrained(tokenizer_path, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_path, use_fast=True, padding_side=padding_side)
     config = AutoConfig.from_pretrained(model_name_or_path)
     model = AutoModelForCausalLM.from_pretrained(model_name_or_path,
+                                                 device_map="auto" if is_inference else None,
                                                  quantization_config=bnb_config if quantization_args else None,
                                                  config=config)
     

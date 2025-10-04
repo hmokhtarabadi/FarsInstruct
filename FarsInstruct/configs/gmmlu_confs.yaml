@@ -1,0 +1,82 @@
+base_qwen3_8b: &BASE_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/qwen3-8b/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218" 
+base_llama3_1b: &BASE_LLAMA3_1B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-1b/models--meta-llama--Llama-3.2-1B/snapshots/4e20de362430cd3b72f300e6b0f18e50e7166e08"
+base_llama3_3b_instruct: &BASE_LLAMA3_3B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
+base_llama3_3b: &BASE_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b/models--meta-llama--Llama-3.2-3B/snapshots/13afe5124825b4f3751f836b40dafda64c1ed062"
+merged_qwen3_8b: &MERGED_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/persian-r1/qwen-output-01"
+merged_llama3_3b: &MERGED_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/persian-r10/llama3b-output-05"
+
+dataset_args:
+    dataset_family: gmmlu
+    dataset_path: CohereLabs/Global-MMLU
+    language: Persian
+    lang_code: fa
+    main_task: Business
+    categories: 
+        - Humanities
+        - STEM
+        - Social Sciences
+        - Medical
+        - Business
+        # - Other
+        
+model_args:
+    model_family: llama3x
+    model_path: *MERGED_LLAMA3_3B 
+    tokenizer_path: *MERGED_LLAMA3_3B
+    peft_module_path: null
+
+training_args:
+    run_name: gmmlu_humanities_stem_social_med_bus #Set your run name 
+    seed: 129
+    pin_memory: true
+    dataloader_pin_memory: false
+    buffer_size: 10000
+    max_len: 450
+    output_dir: ../checkpoints/adapters/persian-r10/gmmlu_llama3b-instruct-output-05
+    # evaluation_strategy: "steps"
+    num_train_epochs: 10
+    max_steps: -1
+    save_steps: 10
+    logging_steps: 10
+    # logging_dir: /home/hojjat/workstation/tensorboardlog
+    per_device_train_batch_size: 25
+    gradient_accumulation_steps: 2
+    learning_rate: 0.0005
+    optim: adamw_torch
+    warmup_steps: 1
+    weight_decay: 0.09
+    gradient_checkpointing: false
+    bf16: false
+    fp16: true
+    ddp_find_unused_parameters: False
+    remove_unused_columns: False
+
+quantization_args:
+    load_in_8bit: true
+    load_in_4bit: false
+    double_quant: true
+    quant_type: "nf4"
+    lora_rank: 4
+    lora_alpha: 8
+    lora_dropout: 0.05 
+    
+evaluation_args:
+    run_name: sni_persian_r10_llama3b_instruct_gmmlu_eval
+    language: Persian
+    lang_code: fa
+    max_len: 450
+    max_new_tokens: 50
+    per_device_eval_batch_size: 1
+    task_key: subject
+    category_key: subject_category
+    answer_key: answer
+    prompt_key: question
+    metrics:
+        - acc
+    categories:
+        - Humanities
+        - Social Sciences
+        - STEM
+        - Medical
+        - Business
+        - Other

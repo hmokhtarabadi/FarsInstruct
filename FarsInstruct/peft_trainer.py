@@ -13,7 +13,8 @@ from argparse import ArgumentParser
 from data_ops.collators import DataCollatorForCompletionLM
 from data_ops.farsinstruct.farsinstruct_dataset import FarsInstructDataset
 from data_ops.sni.sni_dataset import SNIDataset
-from modeling import load_pretaining_model
+from data_ops.global_mmlu.gmmlu_dataset import GlobalMMLU
+from models.modeling import load_pretaining_model
 # from callbacks import LLMTensorboardCallback
 from utils import *
 
@@ -131,7 +132,24 @@ def main(configs, args):
                                    categories=data_args.categories,
                                    model_family=model_args.model_family,
                                    seed=training_args.seed,
-                                   split="train"
+                                   split="train",
+                                   get_tasks_by_source=True
+                                  )
+            train_set = train_set.get_tokenized_data(in_torch_format=True).shuffle(seed=training_args.seed)
+            train_loader = data.DataLoader(train_set,
+                                           batch_size=training_args.per_device_train_batch_size, 
+                                           collate_fn=sft_collator)
+            
+        elif data_args.dataset_family == "gmmlu":
+            train_set = GlobalMMLU(tokenizer,
+                                   ds_path=data_args.dataset_path,
+                                   max_len=training_args.max_len,
+                                   language=data_args.language,
+                                   lang_code=data_args.lang_code,
+                                   categories=data_args.categories,
+                                   model_family=model_args.model_family,
+                                   seed=training_args.seed,
+                                   split="test"
                                   )
             train_set = train_set.get_tokenized_data(in_torch_format=True).shuffle(seed=training_args.seed)
             train_loader = data.DataLoader(train_set,

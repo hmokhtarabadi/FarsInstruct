@@ -15,7 +15,7 @@ class RougeMetric(BaseMetric):
         import datasets
         import os
         metric_dir = os.path.join(os.path.dirname(__file__), "rouge")
-        self.metric = datasets.load_metric(metric_dir)
+        self.metric = datasets.load_metric(metric_dir, trust_remote_code=True)
         self.lang = lang
         self.rouge_types = rouge_types or ["rouge1", "rouge2", "rougeL", "rougeLsum"]
         self.use_stemmer = use_stemmer
@@ -58,7 +58,25 @@ class BleuMetric(BaseMetric):
             "ref_len": result.ref_len,
         }
 
+    
+class ExactMatchMetric(BaseMetric):
+    """Exact match accuracy for categorical answers (e.g., A/B/C/D)."""
 
+    def __init__(self):
+        pass
+
+    def compute(self, predictions: t.List[str], references: t.List[str]) -> t.Dict[str, t.Any]:
+        assert len(predictions) == len(references), "Predictions and references must have the same length"
+        correct = sum(int(p.strip() == r.strip()) for p, r in zip(predictions, references))
+        total = len(references)
+        accuracy = correct / total if total > 0 else 0.0
+        return {
+            "accuracy": accuracy,
+            "correct": correct,
+            "total": total,
+        }
+
+    
 def build_metrics(metric_names: t.List[str], lang: str) -> t.Dict[str, BaseMetric]:
     registry: t.Dict[str, BaseMetric] = {}
     for name in metric_names:
@@ -67,6 +85,8 @@ def build_metrics(metric_names: t.List[str], lang: str) -> t.Dict[str, BaseMetri
             registry[key] = RougeMetric(lang=lang)
         elif key == "bleu":
             registry[key] = BleuMetric(lang=lang)
+        elif key in ("exactmatch", "accuracy", "acc"):
+            registry[key] = ExactMatchMetric()
         else:
             raise ValueError(f"Unknown metric: {name}")
     return registry

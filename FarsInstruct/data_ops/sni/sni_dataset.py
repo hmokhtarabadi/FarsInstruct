@@ -15,7 +15,7 @@ import logging
 logging.basicConfig(level=logging.INFO)
 
 from FarsInstruct.data_ops.prompter import Prompter
-from .buffer_manager import MEMORY_BUFFER
+from .buffer_manager import CATEGORY_MEMORY_BUFFER, SOURCE_MEMORY_BUFFER
 
 
 # CACHE_DIR = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/data/sni_data"
@@ -35,9 +35,13 @@ class SNIDataset:
         self.split = split
         self.prompt_format = prompt_format
         self.seed = kwargs["seed"]
+        self.task_by_source = kwargs["get_tasks_by_source"]
         
         try:
-            self.buffer_size = MEMORY_BUFFER[lang]
+            if self.task_by_source:
+                self.buffer_size = SOURCE_MEMORY_BUFFER[lang]
+            else:
+                self.buffer_size = CATEGORY_MEMORY_BUFFER[lang]
         except Exception as e:
             warnings.warn(f"{e}")
             
@@ -46,14 +50,15 @@ class SNIDataset:
         
         # load dataset if not available and load all tasks
         self.download_data()
-        self.ds = self.build_dataset(lang, categories)
+        self.ds = self.build_dataset(lang, categories, by_source=self.task_by_source)
         
     def get_tokenized_data(self, in_torch_format: bool, for_eval: bool = False):
         
         if for_eval:
             self.tokenized_ds = self.ds.map(self.eval_tokenize_fn, batched=True, desc="tokenizing data...") 
             if in_torch_format:
-                return self.tokenized_ds.with_format("torch", columns=["input_ids", "attention_mask", "input", "target"])
+                return self.tokenized_ds.with_format("torch", columns=["input_ids", "attention_mask", "input", 
+                                                                               "target", "task_name", "category_name"])
             else:
                 return self.tokenized_ds
             
@@ -206,11 +211,11 @@ class SNIDataset:
             # Note: Paper shows explanations are not helpful for smaller models
             
             
-        positive_examples = task_data.get('Positive Examples', [])
-        for i, example in enumerate(positive_examples[:1], 1):
-            instruction_parts.append(f"\nPositive Example -")
-            instruction_parts.append(f"input: {example.get('input', '')}")
-            instruction_parts.append(f"output: {example.get('output', '')}")
+        # positive_examples = task_data.get('Positive Examples', [])
+        # for i, example in enumerate(positive_examples[:1], 1):
+        #     instruction_parts.append(f"\nPositive Example -")
+        #     instruction_parts.append(f"input: {example.get('input', '')}")
+        #     instruction_parts.append(f"output: {example.get('output', '')}")
         
 
         # Add the instance input
@@ -227,8 +232,9 @@ class SNIDataset:
         Returns category -> list of task filenames mapping.
         """
         category_tasks = defaultdict(list)
+        sources = defaultdict(list)
         
-        print(f"Discovering tasks for language: {language}...")
+        print(f"Discovering tasks for language: {language}...")            
         
         for task_file in tqdm(self.task_files, desc="Scanning tasks"):
             # Load task data on demand
@@ -245,19 +251,69 @@ class SNIDataset:
             if isinstance(output_langs, str):
                 output_langs = [output_langs]
 
-            cond1 = (language == "English" and language in input_langs and language in output_langs)
-            cond2 = (language != "English" and language in input_langs or language in output_langs)
+            cond1 = (language == "English") and (language in input_langs and language in output_langs and 
+                                                                                 len(input_langs) == 1 and len(output_langs) == 1)
+            cond2 = (language != "English") and (language in input_langs or language in output_langs)
             if cond1 or cond2:
                 categories = task_data.get('Categories', [])
+                source = task_data.get('Source', [])
                 if isinstance(categories, str):
                     categories = [categories]
                 if not categories:
                     categories = ['Uncategorized']
 
                 for category in categories:
+                    
                     category_tasks[category].append(task_file)
         
         return dict(category_tasks)
+    
+    
+    def discover_language_tasks(self, language: str):
+        """
+        Discover task files that support a language without loading all data.
+        Returns category -> list of task filenames mapping.
+        """
+        category_tasks = defaultdict(list)
+        sources_list = defaultdict(list)
+        
+        print(f"Discovering tasks for language: {language}...")            
+        
+        for task_file in tqdm(self.task_files, desc="Scanning tasks"):
+            # Load task data on demand
+            task_data = self._load_single_task(task_file)
+            if not task_data:
+                continue
+                
+            # Check if language is supported
+            input_langs = task_data.get('Input_language', [])
+            output_langs = task_data.get('Output_language', [])
+
+            if isinstance(input_langs, str):
+                input_langs = [input_langs]
+            if isinstance(output_langs, str):
+                output_langs = [output_langs]
+
+            cond1 = (language == "English") and (language in input_langs and language in output_langs and 
+                                                                                 len(input_langs) == 1 and len(output_langs) == 1)
+            cond2 = (language != "English") and (language in input_langs or language in output_langs)
+            if cond1 or cond2:
+                categories = task_data.get('Categories', [])
+                sources = task_data.get('Source', [])
+                if isinstance(categories, str):
+                    categories = [categories]
+                    sources = [sources]
+                if not categories:
+                    categories = ['Uncategorized']
+                    sources = ["NoSource"]
+
+                for category in categories:
+                    category_tasks[category].append(task_file)
+                    
+                for source in sources:
+                    sources_list[source].append(task_file)
+        
+        return dict(category_tasks), dict(sources_list)
     
     
     def save_language_tasks_to_json(self, language: str, output_path: Optional[str] = None,
@@ -274,7 +330,7 @@ class SNIDataset:
             Path to saved JSON file
         """
         # Discover tasks for the language
-        language_tasks = self.discover_language_tasks(language)
+        language_tasks, sources_list = self.discover_language_tasks(language)
 
         if not language_tasks:
             raise ValueError(f"No tasks found for language: {language}")
@@ -298,19 +354,27 @@ class SNIDataset:
                     })
         else:
             # Save only task names (more compact)
-            save_data = {}
+            save_data_by_category = {}
+            save_data_by_source = {}
             for category, task_list in language_tasks.items():
-                save_data[category] = [task_name for task_name in task_list]
+                save_data_by_category[category] = [task_name for task_name in task_list]
+                
+            for source, task_list in sources_list.items():
+                save_data_by_source[source] = [task_name for task_name in task_list]
 
         # Save to JSON
-        with open(output_path, 'w', encoding='utf-8') as f:
-            json.dump(save_data, f, indent=2, ensure_ascii=False)
+        with open(f"{output_path}_by_category.json", 'w', encoding='utf-8') as f:
+            json.dump(save_data_by_category, f, indent=2, ensure_ascii=False)
 
+        with open(f"{output_path}_by_source.json", 'w', encoding='utf-8') as f:
+            json.dump(save_data_by_source, f, indent=2, ensure_ascii=False)
+
+            
         print(f"Saved {language} tasks to: {output_path}")
         return output_path
 
     
-    def build_dataset(self, language: str, categories: Optional[List[str]] = None) -> Dataset:
+    def build_dataset(self, language: str, categories: Optional[List[str]] = None, by_source: bool = True) -> Dataset:
         """
         Build a HuggingFace dataset for the specified language.
 
@@ -325,14 +389,17 @@ class SNIDataset:
             raise ValueError("No tasks loaded. Please download the dataset first.")
 
         # Discover all tasks for the language
-        language_tasks = self.discover_language_tasks(language)
+        language_tasks, sources_list = self.discover_language_tasks(language)
 
         if not language_tasks:
             raise ValueError(f"No tasks found for language: {language}")
 
         # Filter categories if specified
         if categories:
-            language_tasks = {cat: tasks for cat, tasks in language_tasks.items() if cat in categories}
+            if by_source:
+                language_tasks = {cat: tasks for cat, tasks in sources_list.items() if cat in categories}
+            else:
+                language_tasks = {cat: tasks for cat, tasks in language_tasks.items() if cat in categories}
 
         print(f"\nBuilding dataset for language: {language}")
         print(f"Found {len(language_tasks)} categories with tasks")
@@ -341,7 +408,6 @@ class SNIDataset:
             # if k == "Question Generation":
             #     print(v)
             
-        
             
         ddd = {}
         def generate_examples() -> Generator[dict, None, None]:
@@ -373,7 +439,7 @@ class SNIDataset:
                         outputs = instance.get('output', [])
                         if isinstance(outputs, list) and outputs:
                             if self.split == "test":
-                                target = outputs
+                                target = outputs[0]
                             # Use the first output as target
                             elif self.split == "train":
                                 target = outputs[0]
@@ -428,10 +494,11 @@ class SNIDataset:
     
 
 if __name__ == "__main__":
-    TASKS_OUTPUT_PATH = Path(CACHE_DIR) / "hindi_tasks_full.json"
-    LANG = "Hindi"
+    TASKS_OUTPUT_PATH = Path(CACHE_DIR).parent / "english_tasks"
+    LANG = "English"
     
-    sni_builder = SNIDataset(tokenizer=None, max_len=0, max_task_examples=0, lang=LANG, model_family="llama3x", cache_dir=CACHE_DIR)
+    sni_builder = SNIDataset(tokenizer=None, max_len=0, max_task_examples=0, lang=LANG, 
+                                     model_family="llama3x", cache_dir=CACHE_DIR, split="train", seed=32)
     sni_builder.download_data()
     sni_builder.save_language_tasks_to_json(
         LANG,

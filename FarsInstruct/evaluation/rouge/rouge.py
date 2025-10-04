@@ -19,7 +19,7 @@ import absl  # Here to have a nice missing dependency error message early on
 import nltk  # Here to have a nice missing dependency error message early on
 import numpy  # Here to have a nice missing dependency error message early on
 import six  # Here to have a nice missing dependency error message early on
-from rouge_score import rouge_scorer, scoring
+from FarsInstruct.evaluation.rouge_score import rouge_scorer, scoring
 
 import datasets
 
