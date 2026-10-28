@@ -74,11 +74,13 @@ class TrainingArgs(TrainingArguments):
 @dataclass
 class EvaluationArgs:
     run_name: str
+    save_path: str
     language: str
     lang_code: str
     max_len: int
     max_new_tokens: int
     per_device_eval_batch_size: int
+    consider_indiv_tasks: bool
     task_key: str
     category_key: str
     answer_key: str

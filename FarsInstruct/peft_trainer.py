@@ -14,6 +14,7 @@ from data_ops.collators import DataCollatorForCompletionLM
 from data_ops.farsinstruct.farsinstruct_dataset import FarsInstructDataset
 from data_ops.sni.sni_dataset import SNIDataset
 from data_ops.global_mmlu.gmmlu_dataset import GlobalMMLU
+from data_ops.glue.glue_dataset import GLUEDataset
 from models.modeling import load_pretaining_model
 # from callbacks import LLMTensorboardCallback
 from utils import *
@@ -74,7 +75,7 @@ def main(configs, args):
     model.config.use_cache = False 
     model = prepare_model_for_kbit_training(model)
    
-    target_modules = ['q_proj','k_proj', 'v_proj','o_proj','gate_proj','down_proj','up_proj'] #,
+    target_modules = ['q_proj','k_proj', 'v_proj', 'o_proj'] #,
 
     lora_config = LoraConfig(
         r=quantization_args.lora_rank, 
@@ -155,6 +156,23 @@ def main(configs, args):
             train_loader = data.DataLoader(train_set,
                                            batch_size=training_args.per_device_train_batch_size, 
                                            collate_fn=sft_collator)
+            
+        elif data_args.dataset_family == "glue":
+            train_set = GLUEDataset(tokenizer,
+                                   ds_path=data_args.dataset_path,
+                                   max_len=training_args.max_len,
+                                   language=data_args.language,
+                                   lang_code=data_args.lang_code,
+                                   categories=data_args.categories,
+                                   model_family=model_args.model_family,
+                                   seed=training_args.seed,
+                                   split="train"
+                                  )
+            train_set = train_set.get_tokenized_data(in_torch_format=True).shuffle(seed=training_args.seed)
+            train_loader = data.DataLoader(train_set,
+                                           batch_size=training_args.per_device_train_batch_size, 
+                                           collate_fn=sft_collator)
+    
     
             
     accelerator.wait_for_everyone()
@@ -200,7 +218,7 @@ def main(configs, args):
 if __name__ == "__main__":
     parser = ArgumentParser("Global Co-Cola")
     args = parser.parse_args()
-    configs = load_yml_file('configs/sni_confs.yaml')
+    configs = load_yml_file('configs/gmmlu_confs.yaml')
     
     main(configs, args)
 

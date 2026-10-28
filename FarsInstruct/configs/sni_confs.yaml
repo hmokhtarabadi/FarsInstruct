@@ -1,27 +1,32 @@
 base_qwen3_8b: &BASE_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/qwen3-8b/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218" 
 base_llama3_1b: &BASE_LLAMA3_1B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-1b/models--meta-llama--Llama-3.2-1B/snapshots/4e20de362430cd3b72f300e6b0f18e50e7166e08"
-base_llama3_3b_instruct: &BASE_LLAMA3_3B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
+base_llama3_1b_instruct: &BASE_LLAMA3_1B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-1b-instruct/models--meta-llama--Llama-3.2-1B-Instruct/snapshots/9213176726f574b556790deb65791e0c5aa438b6"
 base_llama3_3b: &BASE_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b/models--meta-llama--Llama-3.2-3B/snapshots/13afe5124825b4f3751f836b40dafda64c1ed062"
+base_llama3_3b_instruct: &BASE_LLAMA3_3B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
 merged_qwen3_8b: &MERGED_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/persian-r1/qwen-output-01"
-merged_llama3_3b: &MERGED_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r1/llama3b-output-04_by_source"
+merged_llama3_3b: &MERGED_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r10/llama1b-instruct-output-05_by_source"
+merged_llama3_1b: &MERGED_LLAMA3_1B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r50/llama1b-instruct-output-02_by_source"
 
 dataset_args:
     dataset_family: sni
     dataset_path: wrkdir/Hojjat_Workstation/instruction_tuning/FarsInstruct/data/sni_data/natural-instructions
     language: English
     lang_code: en
-    main_task: winogrande
+    main_task: multinli
     categories: 
-        - quoref
-        - cosmosqa
-        - winogrande
-        - squad_1.1
-        - qqp
-        # - boolq
-        # - sentiment140
-        # - multinli
+        # - quoref
+        - drop
+        - sentiment140
+        - multinli
         # - conllpp
+        # - jfleg
+        # - cosmosqa
+        # - winogrande
+        # - squad_1.1
+        # - qqp
+        # - boolq
         # - arc
+        # - hatexplain
         
         # - Sentiment Analysis
         # - Text Matching
@@ -37,29 +42,29 @@ dataset_args:
           
 model_args:
     model_family: llama3x
-    model_path: *MERGED_LLAMA3_3B
-    tokenizer_path: *MERGED_LLAMA3_3B
+    model_path: *MERGED_LLAMA3_1B
+    tokenizer_path: *MERGED_LLAMA3_1B
     peft_module_path: null
 
 training_args:
-    run_name: sni_english_quoref_cosmos_wino_squad_qqp_by_source #Set your run name 
+    run_name: sni_english_drop_sent_multi_by_source_llama1b_instruct #Set your run name 
     seed: 129
     pin_memory: true
     dataloader_pin_memory: false
     buffer_size: 10000
     max_len: 600
-    output_dir: ../checkpoints/adapters/english-r1/llama3b-output-05_by_source
+    output_dir: ../checkpoints/adapters/english-r50/llama1b-instruct-output-03_by_source
     # evaluation_strategy: "steps"
-    num_train_epochs: 6
+    num_train_epochs: 5
     max_steps: -1
     save_steps: 10
     logging_steps: 10
     # logging_dir: /home/hojjat/workstation/tensorboardlog
-    per_device_train_batch_size: 18
+    per_device_train_batch_size: 22
     gradient_accumulation_steps: 4
     learning_rate: 0.0005
     optim: adamw_torch
-    warmup_steps: 2
+    warmup_steps: 10
     weight_decay: 0.099
     gradient_checkpointing: false
     bf16: false
@@ -72,12 +77,13 @@ quantization_args:
     load_in_4bit: false
     double_quant: true
     quant_type: "nf4"
-    lora_rank: 8
-    lora_alpha: 16
+    lora_rank: 2
+    lora_alpha: 1
     lora_dropout: 0.05 
     
 evaluation_args:
-    run_name: sni_english_LoRA_llama3b_by_source_sni_eval
+    run_name: sni_english_lora_llama1b_by_source_sni_eval
+    save_path: english-lora
     language: English
     lang_code: en
     max_len: 512
@@ -92,7 +98,22 @@ evaluation_args:
         - bleu
         - acc
     categories:
-        - Sentiment Analysis
+        - drop
+        - sentiment140
+        - multinli
+        - conllpp
+        - jfleg
+        # - quoref
+        # - cosmosqa
+        # - winogrande
+        # - squad_1.1
+        # - qqp
+        # - boolq
+        # - sentiment140
+        # - multinli
+        # - conllpp
+        
+        # - Sentiment Analysis
         # - Paraphrasing
         # - Question Generation
         # - Textual Entailment

@@ -63,6 +63,9 @@ class LMEvaluator:
                     input_ids=input_ids,
                     attention_mask=attention_mask,
                     max_new_tokens=max_new_tokens,
+                    do_sample=False,
+                    num_beams=1,
+                    temperature=1.0,
                     bos_token_id=self.tokenizer.bos_token_id,
                     eos_token_id=self.tokenizer.eos_token_id,
                     pad_token_id=self.tokenizer.pad_token_id,
@@ -94,6 +97,38 @@ class LMEvaluator:
         # rouge_tbl, bleu_tbl = self.create_table(category, task, aggregate_scores)
         
         return aggregate_scores, dec_preds, dec_labels, dec_inputs
+    
+    
+    def postprocess_text(self, preds, labels):
+        preds = [pred.strip() for pred in preds]
+        labels = [label[0].strip() if isinstance(label, Tuple) else label.strip() for label in labels]
+
+        # rougeLSum expects newline after each sentence
+        preds = ["\n".join(self._split_into_sentences(pred)) for pred in preds]
+        labels = ["\n".join(self._split_into_sentences(label)) for label in labels]
+
+        return preds, labels
+
+    
+    def _split_into_sentences(self, text: str):
+        lang = self.lang_code
+        if lang == 'fa':
+            try:
+                from hazm import sent_tokenize as hazm_sent_tokenize
+                sents = hazm_sent_tokenize(text)
+            except Exception:
+                sents = []
+            # Fallback if hazm fails or returns a single long sentence
+            if not sents or len(sents) == 1:
+                # Split on common Persian/Arabic/Latin sentence punctuation
+                parts = re.split(r'(?<=[\.\!\?\u061F])\s+', text.strip())
+                sents = [p for p in parts if p]
+            return sents
+        # Simple regex-based splitter for other languages (e.g., en, ar)
+        # Includes Arabic question mark '؟'
+        sentences = re.split(r'(?<=[.!?؟])\s+', text.strip())
+        sentences = [s for s in sentences if s]
+        return sentences
     
     
     def draw_pretty_table(self):    
@@ -170,36 +205,7 @@ class LMEvaluator:
                 print(k,': ', v)
             print('\n')
         
-    def postprocess_text(self, preds, labels):
-        preds = [pred.strip() for pred in preds]
-        labels = [label[0].strip() for label in labels]
-
-        # rougeLSum expects newline after each sentence
-        preds = ["\n".join(self._split_into_sentences(pred)) for pred in preds]
-        labels = ["\n".join(self._split_into_sentences(label)) for label in labels]
-
-        return preds, labels
-
-    
-    def _split_into_sentences(self, text: str):
-        lang = self.lang_code
-        if lang == 'fa':
-            try:
-                from hazm import sent_tokenize as hazm_sent_tokenize
-                sents = hazm_sent_tokenize(text)
-            except Exception:
-                sents = []
-            # Fallback if hazm fails or returns a single long sentence
-            if not sents or len(sents) == 1:
-                # Split on common Persian/Arabic/Latin sentence punctuation
-                parts = re.split(r'(?<=[\.\!\?\u061F])\s+', text.strip())
-                sents = [p for p in parts if p]
-            return sents
-        # Simple regex-based splitter for other languages (e.g., en, ar)
-        # Includes Arabic question mark '؟'
-        sentences = re.split(r'(?<=[.!?؟])\s+', text.strip())
-        sentences = [s for s in sentences if s]
-        return sentences        
+        
 
 
 if __name__ == "__main__":

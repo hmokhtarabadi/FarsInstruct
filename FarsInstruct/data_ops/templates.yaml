@@ -1,12 +1,12 @@
 llama3x:
   - pretrain: "<|begin_of_text|>{{ user_message}}"
   - instruct: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{{ user_message}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
-  - multi_choice: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>Definition: In this task, you will be presented with a multiple-choice question spanning various academic and professional domains, such as STEM, humanities, and social sciences. You must analyze the question and the provided options to determine the single correct answer. Classify your answers into one of the following labels: 'A', 'B', 'C', or 'D'. \n Positive Example - input: کدام یک از پدیده‌های زیر یک فرآیند شیمیایی محسوب می‌شود؟ \nOptions: \n A. تبخیر آب (تغییر حالت از مایع به گاز) \n B. شکستن شیشه \n C. زنگ زدن آهن در محیط مرطوب \n D. ذوب شدن یخ \n output: C \n \nNow complete the following example -\n input: {{ user_message}}\nOptions:\nA - {{op1}}\nB - {{op2}}\nC - {{op3}}\nD - {{op4}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
+  - multi_choice: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>Definition: In this task, you will be presented with a multiple-choice question spanning various academic and professional domains, such as STEM, humanities, and social sciences. You must analyze the question and the provided options to determine the single correct answer. Classify your answers into one of the following labels: 'A', 'B', 'C', or 'D'. \n\nInput: {{ user_message}}\nOptions:\nA - {{op1}}\nB - {{op2}}\nC - {{op3}}\nD - {{op4}} \nOutput:<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
   - instruct_eval: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{{ user_message}}<|eot_id|><|start_header_id|>assistant<|end_header_id|>"
   
 qwen3:
   - pretrain: "{{user_message}}"
   - instruct: "<|im_start|>user\n{{user_message}}<|im_end|>\n<|im_start|>assistant\n\n" 
-  - multi_choice: ""
+  - multi_choice: "<|im_start|>user\nDefinition: In this task, you will be presented with a multiple-choice question spanning various academic and professional domains, such as STEM, humanities, and social sciences. You must analyze the question and the provided options to determine the single correct answer. Classify your answers into one of the following labels: 'A', 'B', 'C', or 'D'. \n\nInput: {{ user_message}}\nOptions:\nA - {{op1}}\nB - {{op2}}\nC - {{op3}}\nD - {{op4}} \nOutput:<|im_end|>\n<|im_start|>assistant\n\n"
   - instruct_eval: "<|im_start|>user\n/no_think {{user_message}}<|im_end|>\n<|im_start|>assistant\n\n"
   

@@ -7,20 +7,25 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: F402
 
 BASE_LLAMA3_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-1b/models--meta-llama--Llama-3.2-1B/snapshots/4e20de362430cd3b72f300e6b0f18e50e7166e08"
-BASE_LLAMA3_3B_INSTRUCT_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
+BASE_LLAMA3_1B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-1b/models--meta-llama--Llama-3.2-1B/snapshots/4e20de362430cd3b72f300e6b0f18e50e7166e08"
+BASE_LLAMA3_1B_INSTRUCT_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-1b-instruct/models--meta-llama--Llama-3.2-1B-Instruct/snapshots/9213176726f574b556790deb65791e0c5aa438b6"
 BASE_LLAMA3_3B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b/models--meta-llama--Llama-3.2-3B/snapshots/13afe5124825b4f3751f836b40dafda64c1ed062"
+BASE_LLAMA3_3B_INSTRUCT_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
 BASE_QWEN3_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/qwen3-8b/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218"
+BASE_QWEN3_2B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/qwen3-2b/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
 
 MERGED_QWEN3_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/persian-r1/qwen-output-03"
-MERGED_LLAMA3_3B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r1/llama3b-output-03_by_source"
+MERGED_QWEN3_2B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-cola/gmmlu_qwen2b-instruct-output-05_v2"
+MERGED_LLAMA3_3B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r1/llama3b-output-07_by_source"
+MERGED_LLAMA3_1B_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r10/glue_llama1b-instruct-output-05"
 
-ADAPTER_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/adapters/english-r1/llama3b-output-04_by_source/checkpoint-108"
+ADAPTER_PATH = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/adapters/english-cola/gmmlu_qwen2b-instruct-output-06_v2/checkpoint-470"
 
-OUTPUT_DIR = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r1/llama3b-output-04_by_source"
+OUTPUT_DIR = "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-cola/gmmlu_qwen2b-instruct-output-06_v2"
 
-tokenizer = AutoTokenizer.from_pretrained(MERGED_LLAMA3_3B_PATH)
+tokenizer = AutoTokenizer.from_pretrained(MERGED_QWEN3_2B_PATH)
 base_model = AutoModelForCausalLM.from_pretrained(
-    MERGED_LLAMA3_3B_PATH,
+    MERGED_QWEN3_2B_PATH,
     load_in_8bit=False,
     torch_dtype=torch.float16,
     device_map={"": "cpu"},

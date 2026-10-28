@@ -1,0 +1,85 @@
+base_qwen3_8b: &BASE_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/qwen3-8b/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218" 
+base_llama3_1b: &BASE_LLAMA3_1B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-1b/models--meta-llama--Llama-3.2-1B/snapshots/4e20de362430cd3b72f300e6b0f18e50e7166e08"
+base_llama3_1b_instruct: &BASE_LLAMA3_1B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-1b-instruct/models--meta-llama--Llama-3.2-1B-Instruct/snapshots/9213176726f574b556790deb65791e0c5aa438b6"
+base_llama3_3b: &BASE_LLAMA3_3B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/llama3.2-3b/models--meta-llama--Llama-3.2-3B/snapshots/13afe5124825b4f3751f836b40dafda64c1ed062"
+base_llama3_3b_instruct: &BASE_LLAMA3_3B_INSTRUCT "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/models/Llama3.2-3b-instruct/models--meta-llama--Llama-3.2-3B-Instruct/snapshots/0cb88a4f764b7a12671c53f0838cd831a0843b95"
+merged_qwen3_8b: &MERGED_QWEN3_8B "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/persian-r1/qwen-output-01"
+merged_llama3: &MERGED_LLAMA3 "/mnt/beegfs/wrkdir/u111187/Hojjat_Workstation/instruction_tuning/FarsInstruct/checkpoints/merged_models/english-r10/glue_llama1b-instruct-output-06"
+
+dataset_args:
+    dataset_family: glue
+    dataset_path: nyu-mll/glue
+    language: English
+    lang_code: en
+    main_task: all
+    categories: 
+        - cola
+        - mnli
+        - qqp
+        - rte
+        - sst2
+        - wnli
+        
+model_args:
+    model_family: llama3x
+    model_path: *MERGED_LLAMA3 
+    tokenizer_path: *MERGED_LLAMA3
+    peft_module_path: null
+
+training_args:
+    run_name: glue_lora_wnli_sst2_rte_qqp_mnli_cola #Set your run name 
+    seed: 17
+    pin_memory: true
+    dataloader_pin_memory: false
+    buffer_size: 10000
+    max_len: 256
+    output_dir: ../checkpoints/adapters/english-lora/glue_llama1b-instruct-output_v4
+    # evaluation_strategy: "steps"
+    num_train_epochs: 5
+    max_steps: -1
+    save_steps: 10
+    logging_steps: 10
+    # logging_dir: /home/hojjat/workstation/tensorboardlog
+    per_device_train_batch_size: 32
+    gradient_accumulation_steps: 1
+    learning_rate: 0.0005
+    optim: adamw_torch
+    warmup_steps: 10
+    weight_decay: 0.09
+    gradient_checkpointing: false
+    bf16: false
+    fp16: true
+    ddp_find_unused_parameters: False
+    remove_unused_columns: False
+
+quantization_args:
+    load_in_8bit: true
+    load_in_4bit: false
+    double_quant: false
+    quant_type: "nf4"
+    lora_rank: 8
+    lora_alpha: 8
+    lora_dropout: 0.09 
+    
+evaluation_args:
+    run_name: new_glue_llama1b_instruct_r10_r8_alpah4_bs32_epch5_glue_eval_500sample
+    save_path: english
+    language: English
+    lang_code: en
+    max_len: 256
+    max_new_tokens: 50
+    per_device_eval_batch_size: 1
+    consider_indiv_tasks: false
+    task_key: subject # if "consider_indiv_tasks" is false this property gets ignored
+    category_key: category
+    answer_key: output
+    prompt_key: input
+    metrics:
+        - acc
+    categories:
+        - cola
+        - mnli
+        - qqp
+        - rte
+        - sst2
+        - wnli

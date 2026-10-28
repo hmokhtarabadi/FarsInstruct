@@ -31,8 +31,8 @@ class GlobalMMLU:
             warnings.warn(f"{e}")
             
         self.prompter = Prompter(model_family)
-        if use_buffer:
-            self.ds = self.filter_dataset_by_category(categories, self.ds)
+        
+        self.ds = self.filter_dataset_by_category(categories, self.ds)
         
         print(f"Global MMLU Number of unique categories: {self.ds.unique('subject_category')}")
         for cat in categories:
@@ -47,7 +47,7 @@ class GlobalMMLU:
             if self.split == "dev":
                 new_ds = new_ds.select(range(0, min(100, len(new_ds))))
             else:
-                new_ds = new_ds.select(range(0, min(self.buffer_size[cat], len(new_ds))))
+                new_ds = new_ds.shuffle(seed=self.seed).select(range(0, min(self.buffer_size[cat], len(new_ds))))
             ds_list.append(new_ds)
                 
         return concatenate_datasets(ds_list)
